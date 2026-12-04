@@ -2,29 +2,43 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>QuizCast - Audience Display</title>
-    <style>
-        body { margin: 0; background: #000; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-        img { max-width: 95vw; max-height: 95vh; object-fit: contain; transition: opacity 0.25s ease-in-out; }
-        .hidden { opacity: 0; }
-    </style>
+    <title>QuizCast — Audience Display</title>
+    <link rel="stylesheet" href="/static/tv.css">
 </head>
 <body>
-    <img id="display" class="hidden" src="" alt="">
+    <!-- Idle View -->
+    <section id="view-idle" class="screen">
+        <div class="title-card">
+            <h1>QuizCast</h1>
+        </div>
+    </section>
 
-    <script>
-        const imgEl = document.getElementById('display');
-        const evtSource = new EventSource('/stream');
+    <!-- Gameplay Intro View -->
+    <section id="view-intro" class="screen hidden">
+        <img id="introImg" class="bg-media hidden" src="" alt="">
+        <div class="intro-overlay">
+            <h1 id="introTitle">Round</h1>
+            <div id="introPlayers" class="player-pills"></div>
+        </div>
+    </section>
 
-        evtSource.onmessage = function(event) {
-            const data = JSON.parse(event.data);
-            if (data.image) {
-                imgEl.src = '/images/' + encodeURIComponent(data.image);
-                imgEl.classList.remove('hidden');
-            } else {
-                imgEl.classList.add('hidden');
-            }
-        };
-    </script>
+    <!-- Active Puzzle View -->
+    <section id="view-puzzle" class="screen hidden">
+        <div id="timerContainer" class="timer-wrapper hidden">
+            <div id="timerBar" class="timer-bar"></div>
+            <span id="timerText" class="timer-text">30</span>
+        </div>
+        <img id="puzzleImg" class="puzzle-media" src="" alt="">
+    </section>
+
+    <!-- Scoreboard View -->
+    <section id="view-scoreboard" class="screen hidden">
+        <div class="scoreboard-box">
+            <h1>Scoreboard</h1>
+            <div id="scoreboardList" class="score-rows"></div>
+        </div>
+    </section>
+
+    <script src="/static/tv.js"></script>
 </body>
 </html>

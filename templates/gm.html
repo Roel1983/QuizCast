@@ -2,49 +2,117 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>QuizCast - Game Master</title>
-    <style>
-        body { font-family: system-ui, sans-serif; background: #1e1e2e; color: #cdd6f4; margin: 0; padding: 20px; }
-        header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #313244; padding-bottom: 15px; margin-bottom: 20px; }
-        button.clear-btn { background: #f38ba8; color: #11111b; border: none; padding: 10px 20px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 16px; }
-        button.clear-btn:hover { background: #eba0ac; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; }
-        .card { background: #313244; border: 3px solid transparent; border-radius: 8px; padding: 10px; cursor: pointer; transition: 0.15s; text-align: center; }
-        .card:hover { background: #45475a; }
-        .card.active { border-color: #a6e3a1; background: #2b3a36; }
-        .card img { width: 100%; height: 140px; object-fit: cover; border-radius: 4px; background: #11111b; }
-        .card p { margin: 10px 0 0; font-size: 14px; font-weight: 500; }
-    </style>
+    <title>QuizCast — Game Master</title>
+    <link rel="stylesheet" href="/static/gm.css">
 </head>
 <body>
-    <header>
+    <header class="topbar">
         <div>
-            <h1 style="margin:0;">QuizCast Control</h1>
-            <small>Open <strong>http://127.0.0.1:5000/tv</strong> on your second screen and press F11</small>
+            <h1>QuizCast Control</h1>
+            <span class="subtitle">TV Display: <code>http://127.0.0.1:5000/tv</code> (Press F11)</span>
         </div>
-        <button class="clear-btn" onclick="sendImage(null, null)">Blank TV Screen</button>
+        <div class="pool-badge">
+            Pool: <strong id="poolCounter">0 / 0</strong> remaining
+            <button class="btn-small" onclick="resetPool()">Reset Pool</button>
+        </div>
     </header>
 
-    <div class="grid">
-        {% for img in images %}
-        <div class="card" id="card-{{ loop.index }}" onclick="sendImage('{{ img.filename }}', this)">
-            <img src="/images/{{ img.filename }}" alt="{{ img.label }}">
-            <p>{{ img.label }}</p>
+    <!-- Zone 1 & 2: Data Loaders & Round Parameters -->
+    <section class="panel bar-grid">
+        <div class="loader-group">
+            <label>Items JSON:
+                <input type="text" id="itemsPath" value="data/quiz_items.json">
+                <button onclick="loadJson('items', 'itemsPath')">Load</button>
+            </label>
+            <label>Participants JSON:
+                <input type="text" id="participantsPath" value="data/participants.json">
+                <button onclick="loadJson('participants', 'participantsPath')">Load</button>
+            </label>
+            <label>Config JSON:
+                <input type="text" id="configPath" value="data/config.json">
+                <button onclick="loadJson('config', 'configPath')">Load</button>
+            </label>
         </div>
-        {% endfor %}
-    </div>
 
-    <script>
-        function sendImage(filename, cardElement) {
-            document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
-            if (cardElement) cardElement.classList.add('active');
+        <div class="params-group">
+            <label><input type="checkbox" id="paramShowTimer" onchange="saveParams()"> Show Timer</label>
+            <label>Timer (s): <input type="number" id="paramTimerSec" min="5" max="300" value="30" onchange="saveParams()"></label>
+            <label>Max Players (WD/Grp): <input type="number" id="paramMaxPlayers" min="1" max="20" value="4" onchange="saveParams()"></label>
+        </div>
+    </section>
 
-            fetch('/select', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ image: filename })
-            });
-        }
-    </script>
+    <!-- Zone 3: Gameplay & Stage Controls -->
+    <section class="panel controls-bar">
+        <div class="btn-group">
+            <button class="btn-game" data-gp="write_down" onclick="openGameplayDialog('write_down')">Write Down Round</button>
+            <button class="btn-game" data-gp="one_to_one" onclick="openGameplayDialog('one_to_one')">1 to 1</button>
+            <button class="btn-game" data-gp="single" onclick="openGameplayDialog('single')">Single Person</button>
+            <button class="btn-game" data-gp="group" onclick="openGameplayDialog('group')">Group Round</button>
+        </div>
+
+        <div class="btn-group">
+            <button id="btnNextImage" class="btn-next" disabled onclick="nextImage()">Next Image ▶</button>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-view" onclick="setView('scoreboard')">Show Scoreboard</button>
+            <button class="btn-view btn-idle" onclick="setView('idle')">Blank / Idle Screen</button>
+        </div>
+    </section>
+
+    <!-- Active Puzzle Preview for GM -->
+    <section class="panel active-stage" id="activeStagePanel">
+        <div class="stage-info">
+            <span class="badge" id="stageStatus">TV: IDLE</span>
+            <h2 id="currentAnswer">No active image</h2>
+            <p id="activePlayersText" class="muted"></p>
+        </div>
+        <img id="gmPreviewImg" src="" alt="" class="hidden">
+    </section>
+
+    <!-- Main Split: Participants Table + Scrollable Image Checklist -->
+    <main class="main-split">
+        <section class="panel">
+            <h3>Participants</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Present</th>
+                        <th>Name</th>
+                        <th>Score</th>
+                        <th>WD</th>
+                        <th>1v1</th>
+                        <th>1P</th>
+                        <th>GRP</th>
+                    </tr>
+                </thead>
+                <tbody id="participantsBody"></tbody>
+            </table>
+        </section>
+
+        <section class="panel">
+            <h3>Quiz Image Pool (Checked = Used)</h3>
+            <div class="checklist-scroll" id="itemsChecklist"></div>
+        </section>
+    </main>
+
+    <!-- Player Confirmation / Adjustment Dialog -->
+    <dialog id="playerDialog">
+        <form method="dialog" onsubmit="return false;">
+            <h3 id="dialogTitle">Confirm Players</h3>
+            <p class="muted">Auto-selected based on availability and lowest play count. Toggle checkboxes to adjust:</p>
+            <div id="dialogPlayerList" class="dialog-list"></div>
+            <div class="dialog-actions">
+                <button type="button" onclick="rerollPlayers()">Re-roll Auto</button>
+                <div class="right-actions">
+                    <button type="button" onclick="closeDialog()">Cancel</button>
+                    <button type="button" class="btn-confirm" onclick="confirmGameplay()">Start & Show Intro</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <div id="toast" class="toast hidden"></div>
+    <script src="/static/gm.js"></script>
 </body>
 </html>

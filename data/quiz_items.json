@@ -1,0 +1,23 @@
+[
+  { "id": "item_01", "image": "Images/Al_draagt_een_aap_een_goude_ring.jpeg", "answer": "Al draagt een aap een gouden ring (het is en blijft een lelijk ding)" },
+  { "id": "item_02", "image": "Images/Als_de_kat_van_huis_is_dansen_de_muisen_op_tafel.jpeg", "answer": "Als de kat van huis is, dansen de muizen op tafel" },
+  { "id": "item_03", "image": "Images/Als_een_olifant_in_een_porceleinkast.jpeg", "answer": "Als een olifant in een porseleinkast" },
+  { "id": "item_04", "image": "Images/Appels_met_peren_vergelijken.jpeg", "answer": "Appels met peren vergelijken" },
+  { "id": "item_05", "image": "Images/Beste_stuurlui_aan_wal.jpeg", "answer": "De beste stuurlui staan aan wal" },
+  { "id": "item_06", "image": "Images/De_hond_in_de_pot_vinden.jpeg", "answer": "De hond in de pot vinden" },
+  { "id": "item_07", "image": "Images/De_kat_uit_de_boom_kijken.jpeg", "answer": "De kat uit de boom kijken" },
+  { "id": "item_08", "image": "Images/De_poppen_aan_het_dansen_hebben.png", "answer": "De poppen aan het dansen hebben" },
+  { "id": "item_09", "image": "Images/Gemini_Generated_Image_hngsibhngsibhngs.jpeg", "answer": "Gemini Afbeelding 1 (Vul gezegde in)" },
+  { "id": "item_10", "image": "Images/Gemini_Generated_Image_t3kqv1t3kqv1t3kq.jpeg", "answer": "Gemini Afbeelding 2 (Vul gezegde in)" },
+  { "id": "item_11", "image": "Images/gooi_nooit_oude_schoenen_weg_als_je_nog_geen_nieuwe_hebt.jpeg", "answer": "Gooi nooit oude schoenen weg voor je nieuwe hebt" },
+  { "id": "item_12", "image": "Images/Iets_voor_een_appel_en_een_ei_kopen.jpeg", "answer": "Iets voor een appel en een ei kopen" },
+  { "id": "item_13", "image": "Images/In_het_land_der_blinden_is_eenoog_koning.jpeg", "answer": "In het land der blinden is eenoog koning" },
+  { "id": "item_14", "image": "Images/Je_moet_geen_slapende_honden_wakker_maken.jpeg", "answer": "Je moet geen slapende honden wakker maken" },
+  { "id": "item_15", "image": "Images/Kogel_door_de_kerk.jpeg", "answer": "De kogel is door de kerk" },
+  { "id": "item_16", "image": "Images/Met_de_deur_in_huis_vallen.jpeg", "answer": "Met de deur in huis vallen" },
+  { "id": "item_17", "image": "Images/Op_alle_slakken_zout_leggen.jpeg", "answer": "Op alle slakken zout leggen" },
+  { "id": "item_18", "image": "Images/Oude_koeien_uit_de_sloot_halen.jpeg", "answer": "Oude koeien uit de sloot halen" },
+  { "id": "item_19", "image": "Images/Storm_in_een_glass_water.jpeg", "answer": "Een storm in een glas water" },
+  { "id": "item_20", "image": "Images/Water_naar_de_zee_brengen.jpeg", "answer": "Water naar de zee dragen" },
+  { "id": "item_21", "image": "Images/Zoeken_naar_een_speld_in_een_hooiberg.jpeg", "answer": "Zoeken naar een speld in een hooiberg" }
+]
