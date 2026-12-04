@@ -15,25 +15,48 @@ function stopTimer() {
     }
 }
 
-function startVisualTimer(showTimer, durationSec, startedAtEpoch) {
+function renderTimerState(data) {
     stopTimer();
     const container = document.getElementById("timerContainer");
+    const spacer = document.getElementById("timerSpacer");
     const bar = document.getElementById("timerBar");
     const text = document.getElementById("timerText");
 
-    if (!showTimer || !startedAtEpoch) {
+    const showTimer = Boolean(data.show_timer);
+    const durationSec = Math.max(1, Number(data.timer_seconds) || 30);
+    const startedAt = data.timer_started_at;
+    const isStopped = Boolean(data.timer_is_stopped);
+    const stoppedAt = data.timer_stopped_at;
+    const pausedElapsed = Number(data.timer_paused_elapsed) || 0;
+
+    if (!showTimer || !startedAt) {
         container.classList.add("hidden");
+        spacer.classList.remove("hidden");
         return;
     }
 
     container.classList.remove("hidden");
+    spacer.classList.add("hidden");
 
-    function tick() {
-        const elapsed = Date.now() / 1000 - startedAtEpoch;
-        const remaining = Math.max(0, durationSec - elapsed);
+    function updateVisual(elapsedSec) {
+        const remaining = Math.max(0, durationSec - elapsedSec);
         const pct = Math.max(0, Math.min(100, (remaining / durationSec) * 100));
         bar.style.width = `${pct}%`;
         text.textContent = `${Math.ceil(remaining)}s`;
+        return remaining;
+    }
+
+    if (isStopped) {
+        const totalElapsed = pausedElapsed > 0
+            ? pausedElapsed
+            : (stoppedAt ? Math.max(0, stoppedAt - startedAt) : 0);
+        updateVisual(totalElapsed);
+        return;
+    }
+
+    function tick() {
+        const currentSeg = Math.max(0, (Date.now() / 1000) - startedAt);
+        const remaining = updateVisual(pausedElapsed + currentSeg);
         if (remaining <= 0) {
             stopTimer();
         }
@@ -80,7 +103,7 @@ function renderTv(data) {
         if (data.current_image) {
             puzzleImg.src = "/media/" + encodeURI(data.current_image);
         }
-        startVisualTimer(data.show_timer, data.timer_seconds, data.timer_started_at);
+        renderTimerState(data);
     }
 
     if (data.view === "scoreboard") {

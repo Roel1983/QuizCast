@@ -1,3 +1,12 @@
+:root {
+    --pb-planned: #313244;
+    --pb-next: #453c2e;
+    --pb-next-border: #f9e2af;
+    --pb-active: #89b4fa;
+    --pb-done: #2b3a36;
+    --pb-done-border: #a6e3a1;
+}
+
 * { box-sizing: border-box; }
 body {
     font-family: system-ui, -apple-system, sans-serif;
@@ -48,7 +57,7 @@ input[type="text"] {
     color: #cdd6f4;
     padding: 4px 8px;
     border-radius: 4px;
-    width: 175px;
+    width: 155px;
 }
 input[type="number"] {
     background: #11111b;
@@ -72,6 +81,39 @@ button:hover:not(:disabled) { background: #585b70; }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-small { padding: 4px 8px; font-size: 12px; }
 
+.playbook-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.pb-btn {
+    border: 2px solid transparent;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.pb-btn.pb-planned {
+    background: var(--pb-planned);
+    color: #cdd6f4;
+    border-color: #45475a;
+}
+.pb-btn.pb-next {
+    background: var(--pb-next);
+    color: #f9e2af;
+    border-color: var(--pb-next-border);
+}
+.pb-btn.pb-active {
+    background: var(--pb-active);
+    color: #11111b;
+    border-color: var(--pb-active);
+}
+.pb-btn.pb-done {
+    background: var(--pb-done);
+    color: #a6e3a1;
+    border-color: var(--pb-done-border);
+}
+
 .controls-bar {
     display: flex;
     flex-wrap: wrap;
@@ -79,13 +121,23 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
     align-items: center;
     gap: 10px;
 }
-.btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .btn-game { background: #313244; border: 2px solid #89b4fa; color: #89b4fa; }
 .btn-game.active { background: #89b4fa; color: #11111b; }
-.btn-next { background: #a6e3a1; color: #11111b; font-size: 15px; padding: 9px 20px; }
+.btn-next { background: #a6e3a1; color: #11111b; font-size: 15px; padding: 9px 18px; }
 .btn-next:hover:not(:disabled) { background: #94e2d5; }
+.btn-stop-timer { background: #fab387; color: #11111b; }
 .btn-view { background: #f9e2af; color: #11111b; }
 .btn-idle { background: #f38ba8; color: #11111b; }
+.round-progress {
+    background: #11111b;
+    border: 1px solid #45475a;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f9e2af;
+}
 
 .active-stage {
     display: flex;
@@ -154,8 +206,8 @@ dialog {
     border: 1px solid #585b70;
     border-radius: 10px;
     padding: 20px;
-    width: 400px;
-    max-width: 92vw;
+    width: 460px;
+    max-width: 94vw;
 }
 dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 .dialog-list {
@@ -163,23 +215,31 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
     flex-direction: column;
     gap: 8px;
     margin: 14px 0;
-    max-height: 280px;
+    max-height: 300px;
     overflow-y: auto;
 }
 .dialog-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     background: #11111b;
     padding: 8px 10px;
     border-radius: 6px;
 }
+.stage-pill {
+    font-size: 12px;
+    color: #89b4fa;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 .dialog-actions {
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-top: 16px;
 }
-.right-actions { display: flex; gap: 8px; }
+.right-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn-confirm { background: #a6e3a1; color: #11111b; }
 
 .toast {

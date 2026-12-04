@@ -2,7 +2,10 @@
 state.py
 Central in-memory state container shared across routes and logic modules.
 """
+import copy
 import time
+
+GAMEPLAY_MODES = ("write_down", "one_to_one", "single", "group")
 
 GAMEPLAY_LABELS = {
     "write_down": "Write Down Round",
@@ -10,6 +13,42 @@ GAMEPLAY_LABELS = {
     "single": "Single Person",
     "group": "Group Round"
 }
+
+DEFAULT_GAMEPLAY_SETTINGS = {
+    "write_down": {
+        "round_limit": 4,
+        "max_players": 4,
+        "timer_enabled": True,
+        "timer_seconds": 30,
+        "w_pair_score_delta": 0.0,
+        "stages": []
+    },
+    "one_to_one": {
+        "round_limit": 3,
+        "max_players": 2,
+        "timer_enabled": True,
+        "timer_seconds": 25,
+        "w_pair_score_delta": -2.5,
+        "stages": []
+    },
+    "single": {
+        "round_limit": 4,
+        "max_players": 1,
+        "timer_enabled": True,
+        "timer_seconds": 25,
+        "w_pair_score_delta": 0.0,
+        "stages": []
+    },
+    "group": {
+        "round_limit": 4,
+        "max_players": 4,
+        "timer_enabled": True,
+        "timer_seconds": 35,
+        "w_pair_score_delta": 0.0,
+        "stages": []
+    }
+}
+
 
 class QuizState:
     def __init__(self):
@@ -22,10 +61,23 @@ class QuizState:
                 "one_to_one": None,
                 "single": None,
                 "group": None
-            }
+            },
+            "gameplay_settings": copy.deepcopy(DEFAULT_GAMEPLAY_SETTINGS)
         }
+        self.playbook = []
+        self.active_playbook_id = None
+        self.visited_playbook_ids = []
+
         self.items = []          # List of dicts: {id, image, answer, hint, category, used}
-        self.participants = []   # List of dicts: {id, name, available, score, stats}
+        self.participants = []   # List of dicts: {id, name, available, score, stats, round_stats, recency}
+
+        # Global counters reset at app launch
+        self.game_play_cnt = 0
+        self.round_cnt = 0
+
+        # Active gameplay block round tracking
+        self.gameplay_rounds_played = 0
+        self.gameplay_round_limit = None  # int or None (unlimited)
 
         # Round parameters
         self.params = {
@@ -40,6 +92,9 @@ class QuizState:
         self.selected_player_ids = []    # List of participant IDs playing current gameplay
         self.current_item = None         # Active quiz item dict or None
         self.timer_started_at = None     # Epoch timestamp when current image started
+        self.timer_stopped_at = None     # Epoch timestamp when timer was halted in place
+        self.timer_paused_elapsed = 0.0  # Accumulated elapsed seconds before stop
+        self.timer_is_stopped = False    # True when halted in place on TV
         self.last_updated = time.time()
 
     def touch(self):
@@ -49,6 +104,87 @@ class QuizState:
     def get_selected_players(self):
         id_set = set(self.selected_player_ids)
         return [p for p in self.participants if p["id"] in id_set]
+
+    def get_gameplay_config(self, gameplay):
+        cfg = self.config.get("gameplay_settings", {}).get(gameplay)
+        if cfg:
+            return cfg
+        return DEFAULT_GAMEPLAY_SETTINGS.get(gameplay, {
+            "round_limit": None,
+            "max_players": self.params.get("max_players", 4),
+            "timer_enabled": self.params.get("show_timer", True),
+            "timer_seconds": self.params.get("timer_seconds", 30),
+            "w_pair_score_delta": 0.0,
+            "stages": []
+        })
+
+    def _enriched_participants(self):
+        max_total_rounds = max(
+            (sum(p.get("round_stats", {}).values()) for p in self.participants),
+            default=0
+        )
+        max_total_gp = max(
+            (sum(p.get("stats", {}).values()) for p in self.participants),
+            default=0
+        )
+        max_mode_rounds = {}
+        max_mode_gp = {}
+        for mode in GAMEPLAY_MODES:
+            max_mode_rounds[mode] = max(
+                (p.get("round_stats", {}).get(mode, 0) for p in self.participants),
+                default=0
+            )
+            max_mode_gp[mode] = max(
+                (p.get("stats", {}).get(mode, 0) for p in self.participants),
+                default=0
+            )
+
+        out = []
+        for p in self.participants:
+            rec = p.get("recency", {})
+            r_stats = p.get("round_stats", {})
+            gp_stats = p.get("stats", {})
+            total_rounds = sum(r_stats.values())
+            total_gp = sum(gp_stats.values())
+
+            row = dict(p)
+            row["total_rounds"] = total_rounds
+            row["total_game_plays"] = total_gp
+            row["gp_recency"] = (
+                (self.game_play_cnt - rec["last_game_play_cnt"])
+                if rec.get("last_game_play_cnt", -1) != -1 else 0
+            )
+            row["round_recency"] = (
+                (self.round_cnt - rec["last_round_cnt"])
+                if rec.get("last_round_cnt", -1) != -1 else 0
+            )
+            row["mode_gp_recency"] = {
+                m: ((self.game_play_cnt - rec.get("last_mode_gp_cnt", {}).get(m, -1))
+                    if rec.get("last_mode_gp_cnt", {}).get(m, -1) != -1 else 0)
+                for m in GAMEPLAY_MODES
+            }
+            row["mode_round_recency"] = {
+                m: ((self.round_cnt - rec.get("last_mode_round_cnt", {}).get(m, -1))
+                    if rec.get("last_mode_round_cnt", {}).get(m, -1) != -1 else 0)
+                for m in GAMEPLAY_MODES
+            }
+            row["never_played_any"] = 1 if rec.get("last_game_play_cnt", -1) == -1 else 0
+            row["never_played_mode"] = {
+                m: (1 if rec.get("last_mode_gp_cnt", {}).get(m, -1) == -1 else 0)
+                for m in GAMEPLAY_MODES
+            }
+            row["total_round_diff"] = max_total_rounds - total_rounds
+            row["total_gp_diff"] = max_total_gp - total_gp
+            row["mode_round_diff"] = {
+                m: max_mode_rounds[m] - r_stats.get(m, 0)
+                for m in GAMEPLAY_MODES
+            }
+            row["mode_gp_diff"] = {
+                m: max_mode_gp[m] - gp_stats.get(m, 0)
+                for m in GAMEPLAY_MODES
+            }
+            out.append(row)
+        return out
 
     def to_tv_payload(self):
         """Returns a sanitized dictionary containing only what the TV needs."""
@@ -68,6 +204,9 @@ class QuizState:
             "show_timer": self.params["show_timer"],
             "timer_seconds": self.params["timer_seconds"],
             "timer_started_at": self.timer_started_at,
+            "timer_stopped_at": self.timer_stopped_at,
+            "timer_paused_elapsed": self.timer_paused_elapsed,
+            "timer_is_stopped": self.timer_is_stopped,
             "scoreboard": sorted(
                 [{"name": p["name"], "score": p["score"]} for p in self.participants],
                 key=lambda x: (-x["score"], x["name"].lower())
@@ -87,9 +226,18 @@ class QuizState:
             "items": self.items,
             "unused_count": unused_count,
             "total_items": len(self.items),
-            "participants": self.participants,
+            "participants": self._enriched_participants(),
             "params": self.params,
-            "config": self.config
+            "config": self.config,
+            "playbook": self.playbook,
+            "active_playbook_id": self.active_playbook_id,
+            "visited_playbook_ids": self.visited_playbook_ids,
+            "game_play_cnt": self.game_play_cnt,
+            "round_cnt": self.round_cnt,
+            "gameplay_rounds_played": self.gameplay_rounds_played,
+            "gameplay_round_limit": self.gameplay_round_limit,
+            "timer_is_stopped": self.timer_is_stopped
         }
+
 
 quiz_state = QuizState()

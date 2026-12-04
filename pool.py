@@ -6,19 +6,47 @@ import random
 import time
 from state import quiz_state
 
-def draw_next_image():
-    """Selects a random unused image, marks it used, and activates puzzle view."""
+
+def draw_next_image(ignore_limit_once=False, set_unlimited=False):
+    """
+    Selects a random unused image, marks it used, updates round counters,
+    and activates puzzle view.
+    """
+    if set_unlimited:
+        quiz_state.gameplay_round_limit = None
+
+    limit = quiz_state.gameplay_round_limit
+    if not ignore_limit_once and limit is not None and quiz_state.gameplay_rounds_played >= limit:
+        return {"limit_reached": True, "rounds_played": quiz_state.gameplay_rounds_played, "round_limit": limit}
+
     unused = [item for item in quiz_state.items if not item["used"]]
     if not unused:
-        return None
+        return {"error": "No unused images left in pool!"}
 
     chosen = random.choice(unused)
     chosen["used"] = True
+
+    quiz_state.round_cnt += 1
+    quiz_state.gameplay_rounds_played += 1
+
+    active_mode = quiz_state.active_gameplay
+    selected_set = set(quiz_state.selected_player_ids)
+    for p in quiz_state.participants:
+        if p["id"] in selected_set:
+            p["recency"]["last_round_cnt"] = quiz_state.round_cnt
+            if active_mode:
+                p["round_stats"][active_mode] = p["round_stats"].get(active_mode, 0) + 1
+                p["recency"]["last_mode_round_cnt"][active_mode] = quiz_state.round_cnt
+
     quiz_state.current_item = chosen
     quiz_state.view = "puzzle"
     quiz_state.timer_started_at = time.time()
+    quiz_state.timer_stopped_at = None
+    quiz_state.timer_paused_elapsed = 0.0
+    quiz_state.timer_is_stopped = False
     quiz_state.touch()
-    return chosen
+    return {"item": chosen}
+
 
 def set_item_used(item_id, used):
     """Manually marks a specific quiz item as used or unused."""
@@ -28,6 +56,7 @@ def set_item_used(item_id, used):
             quiz_state.touch()
             return True
     return False
+
 
 def reset_all_items():
     """Resets all quiz items back to unused."""

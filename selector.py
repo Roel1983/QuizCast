@@ -1,51 +1,152 @@
 """
 selector.py
-Implements participant auto-selection rules for all 4 QuizCast gameplays.
+Implements multi-stage weighted scoring and participant/pair selection
+across all QuizCast gameplays.
 """
-import itertools
 import random
-from state import quiz_state
+from state import quiz_state, GAMEPLAY_MODES
 
-def _lowest_count_pool(gameplay):
+
+def _compute_participant_stage_scores(gameplay, max_players_override=None):
     """
-    Filters to available participants and returns only those sharing
-    the exact minimum play count for the specified gameplay.
+    Computes stage scores for all participants for the specified gameplay.
+    Returns a dict mapping participant_id -> list of stage floats.
     """
-    available = [p for p in quiz_state.participants if p["available"]]
+    cfg = quiz_state.get_gameplay_config(gameplay)
+    stages = cfg.get("stages", [])
+    enriched = quiz_state._enriched_participants()
+
+    scores_by_id = {}
+    for p in enriched:
+        pid = p["id"]
+        stage_vals = []
+        for stg in stages:
+            val = 0.0
+            val += p["gp_recency"] * float(stg.get("w_gp_recency", 0.0))
+            val += p["round_recency"] * float(stg.get("w_round_recency", 0.0))
+            val += p["mode_gp_recency"].get(gameplay, 0) * float(stg.get("w_mode_gp_recency", 0.0))
+            val += p["mode_round_recency"].get(gameplay, 0) * float(stg.get("w_mode_round_recency", 0.0))
+            val += p["never_played_any"] * float(stg.get("w_never_played_any", 0.0))
+            val += p["never_played_mode"].get(gameplay, 0) * float(stg.get("w_never_played_mode", 0.0))
+            val += p["total_round_diff"] * float(stg.get("w_total_round_diff", 0.0))
+            val += p["mode_round_diff"].get(gameplay, 0) * float(stg.get("w_mode_round_diff", 0.0))
+            val += p["total_gp_diff"] * float(stg.get("w_total_gp_diff", 0.0))
+            val += p["mode_gp_diff"].get(gameplay, 0) * float(stg.get("w_mode_gp_diff", 0.0))
+
+            w_rand_add = float(stg.get("w_random_add", 0.0))
+            if w_rand_add > 0:
+                val += random.uniform(0.0, w_rand_add)
+
+            mult_min_raw = float(stg.get("w_random_mult_min", 1.0))
+            mult_max_raw = float(stg.get("w_random_mult_max", 1.0))
+            mult_min = max(1.0, mult_min_raw)
+            mult_max = max(mult_min, mult_max_raw)
+            if mult_max > 1.0 or mult_min > 1.0:
+                val *= random.uniform(mult_min, mult_max)
+
+            stage_vals.append(round(val, 4))
+        scores_by_id[pid] = stage_vals
+
+    return scores_by_id
+
+
+def _select_one_to_one_pair(available, scores_by_id, cfg):
+    """
+    1. Builds eligible pool from Stage 1 (highest S1 tier; if only 1 player, adds next highest S1 tier).
+    2. Selects the two highest-scoring players as a pair and the two lowest-scoring players as a pair.
+    3. Ranks candidate pairs by remaining stages (sum of members' S2+ scores) + w_pair_score_delta * |score_a - score_b|.
+    4. Breaks ties or empty remaining stages randomly.
+    """
     if not available:
         return []
+    if len(available) == 1:
+        return [available[0]["id"]]
 
-    min_count = min(p["stats"].get(gameplay, 0) for p in available)
-    return [p for p in available if p["stats"].get(gameplay, 0) == min_count]
+    def s1(p):
+        st = scores_by_id.get(p["id"], [])
+        return st[0] if len(st) > 0 else 0.0
 
-def select_players_for_gameplay(gameplay):
-    """Returns a list of proposed participant IDs for the given gameplay."""
-    pool = _lowest_count_pool(gameplay)
-    if not pool:
-        return []
+    tiers = {}
+    for p in available:
+        k = s1(p)
+        tiers.setdefault(k, []).append(p)
 
-    max_players = max(1, int(quiz_state.params.get("max_players", 4)))
+    sorted_tier_keys = sorted(tiers.keys(), reverse=True)
+    pool = list(tiers[sorted_tier_keys[0]])
+    if len(pool) < 2 and len(sorted_tier_keys) > 1:
+        pool.extend(tiers[sorted_tier_keys[1]])
 
-    if gameplay in ("write_down", "group"):
-        count = min(max_players, len(pool))
-        chosen = random.sample(pool, count)
-        return [p["id"] for p in chosen]
+    if len(pool) < 2:
+        others = [p for p in available if p not in pool]
+        pool.extend(others[: max(0, 2 - len(pool))])
 
-    if gameplay == "single":
-        chosen = random.choice(pool)
-        return [chosen["id"]]
+    by_score_desc = sorted(pool, key=lambda p: (p["score"], random.random()), reverse=True)
+    by_score_asc = sorted(pool, key=lambda p: (p["score"], -random.random()))
+
+    candidate_pairs = []
+    if len(by_score_desc) >= 2:
+        candidate_pairs.append((by_score_desc[0], by_score_desc[1]))
+    if len(by_score_asc) >= 2:
+        candidate_pairs.append((by_score_asc[0], by_score_asc[1]))
+
+    if not candidate_pairs:
+        return [p["id"] for p in pool[:2]]
+
+    stages = cfg.get("stages", [])
+    num_stages = len(stages)
+    w_delta = float(cfg.get("w_pair_score_delta", 0.0))
+
+    scored_pairs = []
+    for a, b in candidate_pairs:
+        sa = scores_by_id.get(a["id"], [])
+        sb = scores_by_id.get(b["id"], [])
+        rem_tuple = []
+        for idx in range(1, num_stages):
+            va = sa[idx] if idx < len(sa) else 0.0
+            vb = sb[idx] if idx < len(sb) else 0.0
+            rem_tuple.append(round(va + vb, 4))
+        delta_term = round(w_delta * abs(a["score"] - b["score"]), 4)
+        scored_pairs.append((tuple(rem_tuple), delta_term, random.random(), [a["id"], b["id"]]))
+
+    scored_pairs.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+    return scored_pairs[0][3]
+
+
+def evaluate_gameplay_proposal(gameplay, max_players_override=None):
+    """
+    Returns dict with:
+      - proposed_ids: list of selected participant IDs
+      - stage_scores: dict mapping participant_id -> list of floats
+    """
+    scores_by_id = _compute_participant_stage_scores(gameplay, max_players_override)
+    available = [p for p in quiz_state.participants if p["available"]]
+    if not available:
+        return {"proposed_ids": [], "stage_scores": scores_by_id}
+
+    cfg = quiz_state.get_gameplay_config(gameplay)
+    if max_players_override is not None:
+        max_players = max(1, int(max_players_override))
+    elif "max_players" in cfg:
+        max_players = max(1, int(cfg["max_players"]))
+    else:
+        max_players = max(1, int(quiz_state.params.get("max_players", 4)))
 
     if gameplay == "one_to_one":
-        if len(pool) < 2:
-            return [p["id"] for p in pool]
+        chosen_ids = _select_one_to_one_pair(available, scores_by_id, cfg)
+        return {"proposed_ids": chosen_ids, "stage_scores": scores_by_id}
 
-        pairs = list(itertools.combinations(pool, 2))
-        min_diff = min(abs(a["score"] - b["score"]) for a, b in pairs)
-        closest_pairs = [
-            pair for pair in pairs
-            if abs(pair[0]["score"] - pair[1]["score"]) == min_diff
-        ]
-        chosen_pair = random.choice(closest_pairs)
-        return [chosen_pair[0]["id"], chosen_pair[1]["id"]]
+    ranked = sorted(
+        available,
+        key=lambda p: (tuple(scores_by_id.get(p["id"], [])), random.random()),
+        reverse=True
+    )
 
-    return []
+    if gameplay == "single":
+        return {"proposed_ids": [ranked[0]["id"]], "stage_scores": scores_by_id}
+
+    count = min(max_players, len(ranked))
+    return {"proposed_ids": [p["id"] for p in ranked[:count]], "stage_scores": scores_by_id}
+
+
+def select_players_for_gameplay(gameplay, max_players_override=None):
+    return evaluate_gameplay_proposal(gameplay, max_players_override)["proposed_ids"]

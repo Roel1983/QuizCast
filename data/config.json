@@ -6,5 +6,109 @@
     "one_to_one": null,
     "single": null,
     "group": null
+  },
+  "gameplay_settings": {
+    "write_down": {
+      "round_limit": 4,
+      "max_players": 4,
+      "timer_enabled": true,
+      "timer_seconds": 30,
+      "w_pair_score_delta": 0.0,
+      "stages": [
+        {
+          "w_never_played_mode": 40.0,
+          "w_mode_gp_diff": 20.0,
+          "w_mode_round_diff": 8.0
+        },
+        {
+          "w_gp_recency": 3.0,
+          "w_round_recency": 2.0,
+          "w_mode_gp_recency": 4.0,
+          "w_mode_round_recency": 3.0,
+          "w_never_played_any": 15.0,
+          "w_total_gp_diff": 5.0,
+          "w_total_round_diff": 4.0,
+          "w_random_add": 2.5,
+          "w_random_mult_min": 1.0,
+          "w_random_mult_max": 1.15
+        }
+      ]
+    },
+    "one_to_one": {
+      "round_limit": 3,
+      "max_players": 2,
+      "timer_enabled": true,
+      "timer_seconds": 25,
+      "w_pair_score_delta": -2.5,
+      "stages": [
+        {
+          "w_never_played_mode": 120.0,
+          "w_mode_gp_diff": 60.0,
+          "w_never_played_any": 30.0
+        },
+        {
+          "w_gp_recency": 5.0,
+          "w_mode_gp_recency": 6.0,
+          "w_round_recency": 2.0,
+          "w_mode_round_recency": 2.0,
+          "w_total_gp_diff": 6.0,
+          "w_total_round_diff": 3.0,
+          "w_mode_round_diff": 3.0,
+          "w_random_add": 1.0,
+          "w_random_mult_min": 1.0,
+          "w_random_mult_max": 1.05
+        }
+      ]
+    },
+    "single": {
+      "round_limit": 4,
+      "max_players": 1,
+      "timer_enabled": true,
+      "timer_seconds": 25,
+      "w_pair_score_delta": 0.0,
+      "stages": [
+        {
+          "w_never_played_mode": 90.0,
+          "w_mode_gp_diff": 45.0,
+          "w_never_played_any": 25.0
+        },
+        {
+          "w_gp_recency": 5.0,
+          "w_mode_gp_recency": 6.0,
+          "w_round_recency": 3.0,
+          "w_mode_round_recency": 3.0,
+          "w_total_gp_diff": 6.0,
+          "w_total_round_diff": 4.0,
+          "w_mode_round_diff": 4.0,
+          "w_random_add": 1.5,
+          "w_random_mult_min": 1.0,
+          "w_random_mult_max": 1.08
+        }
+      ]
+    },
+    "group": {
+      "round_limit": 4,
+      "max_players": 4,
+      "timer_enabled": true,
+      "timer_seconds": 35,
+      "w_pair_score_delta": 0.0,
+      "stages": [
+        {
+          "w_never_played_mode": 30.0,
+          "w_mode_gp_diff": 15.0,
+          "w_gp_recency": 3.0,
+          "w_round_recency": 2.0,
+          "w_mode_gp_recency": 3.0,
+          "w_mode_round_recency": 2.0,
+          "w_never_played_any": 15.0,
+          "w_total_gp_diff": 5.0,
+          "w_total_round_diff": 4.0,
+          "w_mode_round_diff": 4.0,
+          "w_random_add": 3.0,
+          "w_random_mult_min": 1.0,
+          "w_random_mult_max": 1.2
+        }
+      ]
+    }
   }
 }
