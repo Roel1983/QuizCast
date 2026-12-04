@@ -175,10 +175,6 @@ function nextImage() {
     api("/api/next-image", {});
 }
 
-function stopTimerAction() {
-    api("/api/timer/stop", {});
-}
-
 function setView(view, playbookStepId = null) {
     const payload = { view };
     if (playbookStepId) payload.playbook_step_id = playbookStepId;
@@ -251,7 +247,6 @@ function renderAll() {
         btn.classList.toggle("active", btn.dataset.gp === appState.active_gameplay);
     });
     document.getElementById("btnNextImage").disabled = !appState.active_gameplay;
-    document.getElementById("btnStopTimer").disabled = !(appState.view === "puzzle" && !appState.timer_is_stopped);
 
     const limitLabel = (appState.gameplay_round_limit === null || appState.gameplay_round_limit === undefined)
         ? "∞"
@@ -265,8 +260,7 @@ function renderAll() {
     const playersEl = document.getElementById("activePlayersText");
     const previewImg = document.getElementById("gmPreviewImg");
 
-    const stoppedTag = appState.timer_is_stopped ? " [TIMER HALTED]" : "";
-    statusEl.textContent = `TV: ${appState.view.toUpperCase()}${appState.gameplay_label ? " — " + appState.gameplay_label : ""}${stoppedTag}`;
+    statusEl.textContent = `TV: ${appState.view.toUpperCase()}${appState.gameplay_label ? " — " + appState.gameplay_label : ""}`;
 
     const activeNames = appState.participants
         .filter(p => appState.selected_player_ids.includes(p.id))

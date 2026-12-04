@@ -111,12 +111,23 @@ function renderTv(data) {
         applyBackground(document.getElementById("view-scoreboard"), data.scoreboard_background);
         const listEl = document.getElementById("scoreboardList");
         listEl.innerHTML = "";
-        data.scoreboard.forEach((entry, index) => {
+        (data.scoreboard || []).forEach(entry => {
+            let namesText = "";
+            if (typeof entry.label === "string" && entry.label.trim()) {
+                namesText = entry.label.trim();
+            } else if (Array.isArray(entry.names) && entry.names.length > 0) {
+                namesText = entry.names.filter(Boolean).join(" and ");
+            } else if (typeof entry.name === "string" && entry.name.trim()) {
+                namesText = entry.name.trim();
+            }
+            const rankNum = entry.rank ?? 1;
+            const scoreVal = entry.score ?? 0;
             const row = document.createElement("div");
             row.className = "score-row";
+            if (rankNum === 1) row.classList.add("rank-1");
             row.innerHTML = `
-                <span>#${index + 1} &nbsp; ${entry.name}</span>
-                <span>${entry.score} pts</span>
+                <span>#${rankNum} ${namesText}</span>
+                <span>${scoreVal} pts</span>
             `;
             listEl.appendChild(row);
         });

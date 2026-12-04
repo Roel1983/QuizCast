@@ -90,17 +90,6 @@ def api_update_params():
     return jsonify(quiz_state.to_gm_payload())
 
 
-@bp.route("/api/timer/stop", methods=["POST"])
-def api_stop_timer():
-    if quiz_state.timer_started_at is not None and not quiz_state.timer_is_stopped:
-        now = time.time()
-        quiz_state.timer_paused_elapsed += max(0.0, now - quiz_state.timer_started_at)
-        quiz_state.timer_stopped_at = now
-        quiz_state.timer_is_stopped = True
-        quiz_state.touch()
-    return jsonify(quiz_state.to_gm_payload())
-
-
 @bp.route("/api/propose-gameplay", methods=["POST"])
 def api_propose_gameplay():
     data = request.json or {}

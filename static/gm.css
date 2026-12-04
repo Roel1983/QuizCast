@@ -126,7 +126,6 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-game.active { background: #89b4fa; color: #11111b; }
 .btn-next { background: #a6e3a1; color: #11111b; font-size: 15px; padding: 9px 18px; }
 .btn-next:hover:not(:disabled) { background: #94e2d5; }
-.btn-stop-timer { background: #fab387; color: #11111b; }
 .btn-view { background: #f9e2af; color: #11111b; }
 .btn-idle { background: #f38ba8; color: #11111b; }
 .round-progress {
@@ -205,30 +204,33 @@ dialog {
     color: #cdd6f4;
     border: 1px solid #585b70;
     border-radius: 10px;
-    padding: 20px;
-    width: 460px;
-    max-width: 94vw;
+    padding: 14px 16px;
+    width: 640px;
+    max-width: 95vw;
+    max-height: 92vh;
 }
 dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 .dialog-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin: 14px 0;
-    max-height: 300px;
+    gap: 4px;
+    margin: 10px 0;
+    max-height: 68vh;
     overflow-y: auto;
 }
 .dialog-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     background: #11111b;
-    padding: 8px 10px;
-    border-radius: 6px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    font-size: 12.5px;
+    line-height: 1.25;
 }
 .stage-pill {
-    font-size: 12px;
+    font-size: 11.5px;
     color: #89b4fa;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -237,7 +239,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 16px;
+    margin-top: 10px;
 }
 .right-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn-confirm { background: #a6e3a1; color: #11111b; }

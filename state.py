@@ -50,6 +50,42 @@ DEFAULT_GAMEPLAY_SETTINGS = {
 }
 
 
+def _format_names_and(names):
+    if not names:
+        return ""
+    if len(names) == 1:
+        return names[0]
+    if len(names) == 2:
+        return f"{names[0]} and {names[1]}"
+    return f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def _build_scoreboard_groups(participants):
+    sorted_players = sorted(
+        participants,
+        key=lambda p: (-p.get("score", 0), p.get("name", "").lower())
+    )
+    groups = []
+    rank = 0
+    prev_score = None
+    for p in sorted_players:
+        sc = p.get("score", 0)
+        if prev_score is None or sc != prev_score:
+            rank += 1
+            prev_score = sc
+            groups.append({
+                "rank": rank,
+                "score": sc,
+                "names": [p["name"]]
+            })
+        else:
+            groups[-1]["names"].append(p["name"])
+
+    for g in groups:
+        g["label"] = _format_names_and(g["names"])
+    return groups
+
+
 class QuizState:
     def __init__(self):
         self.base_dir = ""
@@ -207,10 +243,7 @@ class QuizState:
             "timer_stopped_at": self.timer_stopped_at,
             "timer_paused_elapsed": self.timer_paused_elapsed,
             "timer_is_stopped": self.timer_is_stopped,
-            "scoreboard": sorted(
-                [{"name": p["name"], "score": p["score"]} for p in self.participants],
-                key=lambda x: (-x["score"], x["name"].lower())
-            ),
+            "scoreboard": _build_scoreboard_groups(self.participants),
             "timestamp": self.last_updated
         }
 
