@@ -107,9 +107,19 @@ function renderDialogPlayers(gameplay, selectedIds) {
         write_down: "Write Down Round — Players",
         one_to_one: "1 to 1 — Players",
         single: "Single Person — Player",
-        group: "Group Round — Players"
+        group: "Group Round — Players",
+        tie_breaker: "Tie Breaker — Tied Candidates"
     };
     document.getElementById("dialogTitle").textContent = titles[gameplay] || "Select Players";
+
+    const subtitleEl = document.getElementById("dialogSubtitle");
+    if (gameplay === "tie_breaker") {
+        subtitleEl.textContent = selectedIds.length
+            ? "Auto-selected highest score tier with 2+ tied players. Points step: 9, 8, 7... per Next Image."
+            : "No tied score group (2+ players) found among available participants.";
+    } else {
+        subtitleEl.textContent = "Stage scores shown per participant. Toggle checkboxes to adjust:";
+    }
 
     const selectedSet = new Set(selectedIds);
     const listEl = document.getElementById("dialogPlayerList");
@@ -117,7 +127,9 @@ function renderDialogPlayers(gameplay, selectedIds) {
 
     appState.participants.forEach(p => {
         const count = p.stats[gameplay] ?? 0;
-        const stageText = formatStageBreakdown(pendingStageScores[p.id]);
+        const stageText = gameplay === "tie_breaker"
+            ? `[Score: ${p.score}]`
+            : formatStageBreakdown(pendingStageScores[p.id]);
         const row = document.createElement("label");
         row.className = "dialog-item";
         row.innerHTML = `
@@ -242,7 +254,7 @@ function renderAll() {
     document.getElementById("paramTimerSec").value = appState.params.timer_seconds;
     document.getElementById("paramMaxPlayers").value = appState.params.max_players;
 
-    // Active gameplay button highlight & Next/Stop Timer button states
+    // Active gameplay button highlight & Next button state
     document.querySelectorAll(".btn-game").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.gp === appState.active_gameplay);
     });
@@ -251,8 +263,11 @@ function renderAll() {
     const limitLabel = (appState.gameplay_round_limit === null || appState.gameplay_round_limit === undefined)
         ? "∞"
         : String(appState.gameplay_round_limit);
+    const tbSuffix = appState.active_gameplay === "tie_breaker"
+        ? ` (±${appState.tie_breaker_step_points ?? 9} pts)`
+        : "";
     document.getElementById("roundProgressBadge").textContent =
-        `Round ${appState.gameplay_rounds_played ?? 0} / ${limitLabel}`;
+        `Round ${appState.gameplay_rounds_played ?? 0} / ${limitLabel}${tbSuffix}`;
 
     // Active stage summary
     const statusEl = document.getElementById("stageStatus");
@@ -286,14 +301,16 @@ function renderAll() {
         if (!p.available) tr.classList.add("away");
         if (activeSet.has(p.id)) tr.classList.add("playing");
 
+        const step = p.score_step ?? 10;
         tr.innerHTML = `
             <td><input type="checkbox" ${p.available ? "checked" : ""} onchange="updateParticipant('${p.id}', { available: this.checked })"></td>
             <td>${p.name}</td>
-            <td>${stepperHtml(p.id, p.score, "score_delta", null)}</td>
-            <td>${stepperHtml(p.id, p.stats.write_down, "stat_delta", "write_down")}</td>
-            <td>${stepperHtml(p.id, p.stats.one_to_one, "stat_delta", "one_to_one")}</td>
-            <td>${stepperHtml(p.id, p.stats.single, "stat_delta", "single")}</td>
-            <td>${stepperHtml(p.id, p.stats.group, "stat_delta", "group")}</td>
+            <td>${stepperHtml(p.id, p.score, "score_delta", null, step)}</td>
+            <td>${stepperHtml(p.id, p.stats.write_down, "stat_delta", "write_down", 1)}</td>
+            <td>${stepperHtml(p.id, p.stats.one_to_one, "stat_delta", "one_to_one", 1)}</td>
+            <td>${stepperHtml(p.id, p.stats.single, "stat_delta", "single", 1)}</td>
+            <td>${stepperHtml(p.id, p.stats.group, "stat_delta", "group", 1)}</td>
+            <td>${stepperHtml(p.id, p.stats.tie_breaker ?? 0, "stat_delta", "tie_breaker", 1)}</td>
         `;
         tbody.appendChild(tr);
     });
@@ -312,11 +329,16 @@ function renderAll() {
     });
 }
 
-function stepperHtml(pid, val, field, statKey) {
-    const minusPayload = statKey ? `{ stat_key: '${statKey}', stat_delta: -1 }` : `{ ${field}: -1 }`;
-    const plusPayload = statKey ? `{ stat_key: '${statKey}', stat_delta: 1 }` : `{ ${field}: 1 }`;
+function stepperHtml(pid, val, field, statKey, unitAmount = 1) {
+    const minusPayload = statKey
+        ? `{ stat_key: '${statKey}', stat_delta: -${unitAmount} }`
+        : `{ ${field}: -${unitAmount} }`;
+    const plusPayload = statKey
+        ? `{ stat_key: '${statKey}', stat_delta: ${unitAmount} }`
+        : `{ ${field}: ${unitAmount} }`;
+    const titleAttr = field === "score_delta" ? ` title="Step: ±${unitAmount}"` : "";
     return `
-        <span class="stepper">
+        <span class="stepper"${titleAttr}>
             <button onclick="updateParticipant('${pid}', ${minusPayload})">-</button>
             <span>${val}</span>
             <button onclick="updateParticipant('${pid}', ${plusPayload})">+</button>

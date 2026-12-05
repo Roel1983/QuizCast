@@ -5,12 +5,13 @@
     "write_down": null,
     "one_to_one": null,
     "single": null,
-    "group": null
+    "group": null,
+    "tie_breaker": null
   },
   "gameplay_settings": {
     "write_down": {
-      "round_limit": 4,
-      "max_players": 4,
+      "round_limit": 2,
+      "max_players": 8,
       "timer_enabled": true,
       "timer_seconds": 30,
       "w_pair_score_delta": 0.0,
@@ -35,7 +36,7 @@
       ]
     },
     "one_to_one": {
-      "round_limit": 3,
+      "round_limit": 1,
       "max_players": 2,
       "timer_enabled": true,
       "timer_seconds": 25,
@@ -61,7 +62,7 @@
       ]
     },
     "single": {
-      "round_limit": 4,
+      "round_limit": 1,
       "max_players": 1,
       "timer_enabled": true,
       "timer_seconds": 25,
@@ -87,7 +88,7 @@
       ]
     },
     "group": {
-      "round_limit": 4,
+      "round_limit": 2,
       "max_players": 4,
       "timer_enabled": true,
       "timer_seconds": 35,
@@ -109,6 +110,14 @@
           "w_random_mult_max": 1.2
         }
       ]
+    },
+    "tie_breaker": {
+      "round_limit": null,
+      "max_players": 8,
+      "timer_enabled": true,
+      "timer_seconds": 20,
+      "w_pair_score_delta": 0.0,
+      "stages": []
     }
   }
 }

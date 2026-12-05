@@ -136,6 +136,7 @@ def api_start_gameplay():
     quiz_state.game_play_cnt += 1
     quiz_state.gameplay_rounds_played = 0
     quiz_state.gameplay_round_limit = round_limit
+    quiz_state.tie_breaker_step_points = 9
 
     quiz_state.active_gameplay = gameplay
     quiz_state.selected_player_ids = player_ids
@@ -193,6 +194,7 @@ def api_set_view():
         quiz_state.current_item = None
         quiz_state.gameplay_rounds_played = 0
         quiz_state.gameplay_round_limit = None
+        quiz_state.tie_breaker_step_points = 9
         quiz_state.timer_started_at = None
         quiz_state.timer_stopped_at = None
         quiz_state.timer_paused_elapsed = 0.0
@@ -214,7 +216,9 @@ def api_update_participant(pid):
             if "available" in data:
                 p["available"] = bool(data["available"])
             if "score_delta" in data:
-                p["score"] += int(data["score_delta"])
+                step = quiz_state.get_score_step_for_player(pid)
+                direction = 1 if int(data["score_delta"]) >= 0 else -1
+                p["score"] = int(p["score"]) + (direction * step)
             if "stat_key" in data and "stat_delta" in data:
                 key = data["stat_key"]
                 if key in p["stats"]:

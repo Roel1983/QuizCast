@@ -39,14 +39,12 @@ def load_config(filepath):
         base["stages"] = stages if isinstance(stages, list) else base.get("stages", [])
         gp_settings[mode] = base
 
+    raw_intros = data.get("intro_images", {})
     quiz_state.config = {
         "idle_background": data.get("idle_background"),
         "scoreboard_background": data.get("scoreboard_background"),
         "intro_images": {
-            "write_down": data.get("intro_images", {}).get("write_down"),
-            "one_to_one": data.get("intro_images", {}).get("one_to_one"),
-            "single": data.get("intro_images", {}).get("single"),
-            "group": data.get("intro_images", {}).get("group")
+            mode: raw_intros.get(mode) for mode in GAMEPLAY_MODES
         },
         "gameplay_settings": gp_settings
     }

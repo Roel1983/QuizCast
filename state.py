@@ -5,13 +5,14 @@ Central in-memory state container shared across routes and logic modules.
 import copy
 import time
 
-GAMEPLAY_MODES = ("write_down", "one_to_one", "single", "group")
+GAMEPLAY_MODES = ("write_down", "one_to_one", "single", "group", "tie_breaker")
 
 GAMEPLAY_LABELS = {
     "write_down": "Write Down Round",
     "one_to_one": "1 to 1",
     "single": "Single Person",
-    "group": "Group Round"
+    "group": "Group Round",
+    "tie_breaker": "Tie Breaker"
 }
 
 DEFAULT_GAMEPLAY_SETTINGS = {
@@ -44,6 +45,14 @@ DEFAULT_GAMEPLAY_SETTINGS = {
         "max_players": 4,
         "timer_enabled": True,
         "timer_seconds": 35,
+        "w_pair_score_delta": 0.0,
+        "stages": []
+    },
+    "tie_breaker": {
+        "round_limit": None,
+        "max_players": 8,
+        "timer_enabled": True,
+        "timer_seconds": 20,
         "w_pair_score_delta": 0.0,
         "stages": []
     }
@@ -96,7 +105,8 @@ class QuizState:
                 "write_down": None,
                 "one_to_one": None,
                 "single": None,
-                "group": None
+                "group": None,
+                "tie_breaker": None
             },
             "gameplay_settings": copy.deepcopy(DEFAULT_GAMEPLAY_SETTINGS)
         }
@@ -115,6 +125,9 @@ class QuizState:
         self.gameplay_rounds_played = 0
         self.gameplay_round_limit = None  # int or None (unlimited)
 
+        # Tie-breaker point step (9 on round 1, 8 on round 2, ..., min 1)
+        self.tie_breaker_step_points = 9
+
         # Round parameters
         self.params = {
             "show_timer": True,
@@ -124,7 +137,7 @@ class QuizState:
 
         # Active TV / stage state
         self.view = "idle"               # "idle" | "intro" | "puzzle" | "scoreboard"
-        self.active_gameplay = None      # "write_down" | "one_to_one" | "single" | "group" | None
+        self.active_gameplay = None      # "write_down" | "one_to_one" | "single" | "group" | "tie_breaker" | None
         self.selected_player_ids = []    # List of participant IDs playing current gameplay
         self.current_item = None         # Active quiz item dict or None
         self.timer_started_at = None     # Epoch timestamp when current image started
@@ -140,6 +153,16 @@ class QuizState:
     def get_selected_players(self):
         id_set = set(self.selected_player_ids)
         return [p for p in self.participants if p["id"] in id_set]
+
+    def get_score_step_for_player(self, pid):
+        """
+        Returns integer point delta for +/- clicks:
+        During an active tie_breaker game for a selected player, returns
+        tie_breaker_step_points (9, 8, 7...); otherwise returns 10.
+        """
+        if self.active_gameplay == "tie_breaker" and pid in set(self.selected_player_ids):
+            return max(1, int(self.tie_breaker_step_points))
+        return 10
 
     def get_gameplay_config(self, gameplay):
         cfg = self.config.get("gameplay_settings", {}).get(gameplay)
@@ -184,6 +207,7 @@ class QuizState:
             total_gp = sum(gp_stats.values())
 
             row = dict(p)
+            row["score_step"] = self.get_score_step_for_player(p["id"])
             row["total_rounds"] = total_rounds
             row["total_game_plays"] = total_gp
             row["gp_recency"] = (
@@ -269,6 +293,7 @@ class QuizState:
             "round_cnt": self.round_cnt,
             "gameplay_rounds_played": self.gameplay_rounds_played,
             "gameplay_round_limit": self.gameplay_round_limit,
+            "tie_breaker_step_points": self.tie_breaker_step_points,
             "timer_is_stopped": self.timer_is_stopped
         }
 

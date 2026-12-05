@@ -9,5 +9,9 @@
   { "id": "step_09", "label": "Scoreboard", "action": "scoreboard" },
   { "id": "step_10", "label": "Group Shout (4x)", "action": "group", "rounds": 5, "max_players": 8, "timer_enabled": false, "timer_seconds": 15 },
   { "id": "step_11", "label": "Scoreboard", "action": "scoreboard" },
-  { "id": "step_12", "label": "1 to 1 Tie Breaker", "action": "one_to_one", "rounds": 4, "max_players": 2, "timer_enabled": false, "timer_seconds": 25 }
+  { "id": "step_12", "label": "Tie Breaker", "action": "tie_breaker", "timer_enabled": false, "timer_seconds": 20 },
+  { "id": "step_11", "label": "Scoreboard", "action": "scoreboard" },
+  { "id": "step_12", "label": "Tie Breaker", "action": "tie_breaker", "timer_enabled": false, "timer_seconds": 20 },
+  { "id": "step_11", "label": "Scoreboard", "action": "scoreboard" },
+  { "id": "step_12", "label": "Tie Breaker", "action": "tie_breaker", "timer_enabled": false, "timer_seconds": 20 }
 ]

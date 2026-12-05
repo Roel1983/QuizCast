@@ -1,13 +1,13 @@
 """
 selector.py
-Implements multi-stage weighted scoring and participant/pair selection
+Implements multi-stage weighted scoring and participant/pair/tie-breaker selection
 across all QuizCast gameplays.
 """
 import random
-from state import quiz_state, GAMEPLAY_MODES
+from state import quiz_state
 
 
-def _compute_participant_stage_scores(gameplay, max_players_override=None):
+def _compute_participant_stage_scores(gameplay):
     """
     Computes stage scores for all participants for the specified gameplay.
     Returns a dict mapping participant_id -> list of stage floats.
@@ -48,6 +48,26 @@ def _compute_participant_stage_scores(gameplay, max_players_override=None):
         scores_by_id[pid] = stage_vals
 
     return scores_by_id
+
+
+def _select_tie_breaker_candidates(available):
+    """
+    Finds the highest score tier among available participants that contains
+    2 or more players and returns all their IDs. Returns [] if no tie exists.
+    """
+    if len(available) < 2:
+        return []
+
+    by_score = {}
+    for p in available:
+        by_score.setdefault(p.get("score", 0), []).append(p["id"])
+
+    for sc in sorted(by_score.keys(), reverse=True):
+        ids = by_score[sc]
+        if len(ids) >= 2:
+            return ids
+
+    return []
 
 
 def _select_one_to_one_pair(available, scores_by_id, cfg):
@@ -118,10 +138,13 @@ def evaluate_gameplay_proposal(gameplay, max_players_override=None):
       - proposed_ids: list of selected participant IDs
       - stage_scores: dict mapping participant_id -> list of floats
     """
-    scores_by_id = _compute_participant_stage_scores(gameplay, max_players_override)
+    scores_by_id = _compute_participant_stage_scores(gameplay)
     available = [p for p in quiz_state.participants if p["available"]]
     if not available:
         return {"proposed_ids": [], "stage_scores": scores_by_id}
+
+    if gameplay == "tie_breaker":
+        return {"proposed_ids": _select_tie_breaker_candidates(available), "stage_scores": scores_by_id}
 
     cfg = quiz_state.get_gameplay_config(gameplay)
     if max_players_override is not None:

@@ -29,6 +29,10 @@ def draw_next_image(ignore_limit_once=False, set_unlimited=False):
     quiz_state.round_cnt += 1
     quiz_state.gameplay_rounds_played += 1
 
+    # Advance tie-breaker point step on each Next Image round (9 -> 8 -> 7 ... >= 1)
+    if quiz_state.active_gameplay == "tie_breaker" and quiz_state.gameplay_rounds_played > 1:
+        quiz_state.tie_breaker_step_points = max(1, 10 - quiz_state.gameplay_rounds_played)
+
     active_mode = quiz_state.active_gameplay
     selected_set = set(quiz_state.selected_player_ids)
     for p in quiz_state.participants:
