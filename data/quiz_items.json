@@ -19,5 +19,10 @@
   { "id": "item_18", "image": "Images/Oude_koeien_uit_de_sloot_halen.jpeg", "answer": "Oude koeien uit de sloot halen" },
   { "id": "item_19", "image": "Images/Storm_in_een_glass_water.jpeg", "answer": "Een storm in een glas water" },
   { "id": "item_20", "image": "Images/Water_naar_de_zee_brengen.jpeg", "answer": "Water naar de zee dragen" },
-  { "id": "item_21", "image": "Images/Zoeken_naar_een_speld_in_een_hooiberg.jpeg", "answer": "Zoeken naar een speld in een hooiberg" }
+  { "id": "item_21", "image": "Images/Zoeken_naar_een_speld_in_een_hooiberg.jpeg", "answer": "Zoeken naar een speld in een hooiberg" },
+  { "id": "item_22", "image": "Images/Het_regent_pijpenstelen.jpeg", "answer" : "Het regent pijpenstelen"},
+  { "id": "item_23", "image": "Images/Spijkers_op_laag_water.jpeg", "answer" : "Spijkers op laag water zoeken"},
+  { "id": "item_24", "image": "Images/Van_de_regen_in_de_drup.jpeg", "answer" : "Van de regen in de drup"},
+  { "id": "item_25", "image": "Images/Beter_een_vogel_in_de_hand_dan_tien_in_de_lucht.jpeg", "answer" : "Beter een vogel in de hand dan tien in de lucht"},
+  { "id": "item_26", "image": "Images/Achter_de_geranium_zitten.jpeg", "answer" : "Achter de geraniums zitten"}
 ]
